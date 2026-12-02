@@ -1,5 +1,5 @@
 import type { Client } from "@buape/carbon"
-import { buildFormReviewMessage } from "./reviewButtons.js"
+import { buildFormReviewMessage, formReviewFits } from "./reviewButtons.js"
 import { getAvailableFormConfigs, getFormAuthProviders, getFormConfig, renderFormText } from "./forms.js"
 import type { FormAuthProvider, FormConfig } from "./types.js"
 import {
@@ -410,11 +410,27 @@ const handleFormSubmit = async (request: Request, form: FormConfig, client: Clie
 		return new Response(renderPage(form.title, <FormRoute form={form} session={collected.session} user={user} values={context} error={error} />), { status: 400, headers: { "content-type": "text/html; charset=utf-8" } })
 	}
 	const payload = buildSubmissionPayload(collected.payload, context)
-	const submission = await createFormSubmission({
-		formId: form.id,
+	const applicant = {
 		authProvider: user.provider,
 		applicantId: user.id,
-		applicantUsername: user.username,
+		applicantUsername: user.username
+	}
+	if (!formReviewFits(form, { ...applicant, payload: JSON.stringify(payload) })) {
+		return new Response(
+			renderPage(form.title, <FormRoute
+				form={form}
+				session={collected.session}
+				user={user}
+				values={context}
+				answers={collected.payload}
+				error="This submission is too long for the review channel. Shorten your answers and try again."
+			/>),
+			{ status: 400, headers: { "content-type": "text/html; charset=utf-8" } }
+		)
+	}
+	const submission = await createFormSubmission({
+		formId: form.id,
+		...applicant,
 		payload,
 		reviewChannelId: form.reviewChannelId
 	})
