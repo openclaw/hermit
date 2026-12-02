@@ -30,6 +30,11 @@ const durationInputId = "form-review-duration"
 
 type FormReviewStatus = "submitted" | "accepted" | "denied"
 
+type FormReviewSubmission = Pick<FormSubmission, "applicantId" | "applicantUsername" | "authProvider" | "payload"> &
+	Partial<Pick<FormSubmission, "id" | "createdAt">>
+
+const maxReviewTextLength = 4000
+
 const statusColor = (status: FormReviewStatus) => {
 	if (status === "accepted") {
 		return "#7bdc65"
@@ -40,10 +45,10 @@ const statusColor = (status: FormReviewStatus) => {
 	return "#f2c94c"
 }
 
-const applicantName = (submission: FormSubmission) =>
+const applicantName = (submission: FormReviewSubmission) =>
 	submission.applicantUsername ?? submission.applicantId ?? "Unknown"
 
-const titleFor = (form: FormConfig, submission: FormSubmission) => {
+const titleFor = (form: FormConfig, submission: FormReviewSubmission) => {
 	const payload = parseSubmissionPayload(submission)
 	if ((form.id === "discord-ban" || form.id === "discord-mute")) {
 		return `${payload.punishment || "Discord"} Appeal sent by @${applicantName(submission)}`
@@ -138,18 +143,17 @@ const contentRightsAnswer = (fieldId: string, value: string | undefined) => {
 	return truncateText(value, contentRightsReviewLimits.explanation, contentRightsTruncationNote)
 }
 
-const detailComponentsFor = (form: FormConfig, submission: FormSubmission) => {
+const copyableDetail = (content: string, submissionId: number | undefined, field: "applicantId" | "caseId", label: string) => {
+	const text = new TextDisplay(content)
+	return submissionId === undefined ? text : new Section([text], new FormReviewCopyButton(submissionId, field, label))
+}
+
+const detailComponentsFor = (form: FormConfig, submission: FormReviewSubmission) => {
 	const payload = parseSubmissionPayload(submission)
 	if ((form.id === "discord-ban" || form.id === "discord-mute")) {
 		return [
-			new Section(
-				[new TextDisplay(detailField("ID", submission.applicantId ?? "Unknown"))],
-				new FormReviewCopyButton(submission.id, "applicantId", "Copy ID")
-			),
-			new Section(
-				[new TextDisplay(detailField("Case ID", payload.caseId))],
-				new FormReviewCopyButton(submission.id, "caseId", "Copy Case ID")
-			),
+			copyableDetail(detailField("ID", submission.applicantId ?? "Unknown"), submission.id, "applicantId", "Copy ID"),
+			copyableDetail(detailField("Case ID", payload.caseId), submission.id, "caseId", "Copy Case ID"),
 			new TextDisplay([
 				...(payload.timestamp ? [detailField("Timestamp", payload.timestamp)] : []),
 				detailField("Reason", payload.banReason || payload.moderationReason),
@@ -185,10 +189,7 @@ const detailComponentsFor = (form: FormConfig, submission: FormSubmission) => {
 	}
 	if (form.id === "clawhub-content-rights") {
 		return [
-			new Section(
-				[new TextDisplay(detailField("Case ID", payload.caseId))],
-				new FormReviewCopyButton(submission.id, "caseId", "Copy Case ID")
-			),
+			copyableDetail(detailField("Case ID", payload.caseId), submission.id, "caseId", "Copy Case ID"),
 			new TextDisplay([
 				detailField("Requester", truncateText(payload.requesterName, contentRightsReviewLimits.requesterName)),
 				detailField("Organization", truncateText(payload.organization, contentRightsReviewLimits.organization)),
@@ -204,7 +205,7 @@ const detailComponentsFor = (form: FormConfig, submission: FormSubmission) => {
 	].join("\n"))]
 }
 
-const answerLinesFor = (form: FormConfig, submission: FormSubmission) => {
+const answerLinesFor = (form: FormConfig, submission: FormReviewSubmission) => {
 	const payload = parseSubmissionPayload(submission)
 	return form.fields
 		.filter((field) => field.type !== "autofill")
@@ -239,7 +240,7 @@ const answerLinesFor = (form: FormConfig, submission: FormSubmission) => {
 
 export const buildFormReviewContainer = (
 	form: FormConfig,
-	submission: FormSubmission,
+	submission: FormReviewSubmission,
 	options: {
 		status?: FormReviewStatus
 		decidedById?: string | null
@@ -271,7 +272,7 @@ export const buildFormReviewContainer = (
 			...extra.map((line) => new TextDisplay(line)),
 			new Separator({ divider: false, spacing: "small" }),
 			new TextDisplay(`-# ${footer}`),
-			...(status === "submitted"
+			...(status === "submitted" && submission.id !== undefined
 				? [
 					new Row([
 						new FormReviewAcceptButton(submission.id),
@@ -282,6 +283,20 @@ export const buildFormReviewContainer = (
 		],
 		{ accentColor: statusColor(status) }
 	)
+}
+
+export const formReviewFits = (form: FormConfig, submission: FormReviewSubmission) => {
+	const { components } = buildFormReviewContainer(form, submission)
+	const textLength = components.reduce((length, component) => {
+		if (component instanceof TextDisplay) {
+			return length + component.serialize().content.length
+		}
+		if (component instanceof Section) {
+			return component.components.reduce((sum, text) => sum + text.serialize().content.length, length)
+		}
+		return length
+	}, 0)
+	return textLength <= maxReviewTextLength
 }
 
 export const buildFormReviewMessage = (
