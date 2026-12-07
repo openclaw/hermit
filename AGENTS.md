@@ -13,3 +13,7 @@ These instructions apply to this repo.
 - Prefer React SSR for web pages; avoid hand-built HTML strings for substantial views.
 - For Discord review messages, use Carbon components/buttons instead of raw component payload objects.
 - Cloudflare Builds deploys `main`; do not manually run prod deploys unless explicitly asked. Push to `main` after verification and let Cloudflare deploy.
+
+## Pull requests
+
+- Keep **Allow edits from maintainers** enabled for every PR so maintainers can help update the branch when needed.
