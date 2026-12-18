@@ -3,6 +3,7 @@ import {
 	ApplicationIntegrationType,
 	CommandWithSubcommands,
 	Container,
+	Permission,
 	type CommandInteraction,
 	type GuildThreadChannel,
 	InteractionContextType,
@@ -72,6 +73,7 @@ class HelperCloseThreadCommand extends BaseCommand {
 	description = "Post a close notice and archive/lock the current thread"
 	integrationTypes = [ApplicationIntegrationType.GuildInstall]
 	contexts = [InteractionContextType.Guild]
+	permission = [Permission.ManageMessages, Permission.ManageThreads]
 
 	async run(interaction: CommandInteraction) {
 		await closeHelperThread(interaction, "/helper close-thread")
@@ -83,6 +85,7 @@ class HelperCloseCommand extends BaseCommand {
 	description = "Close and lock the current thread"
 	integrationTypes = [ApplicationIntegrationType.GuildInstall]
 	contexts = [InteractionContextType.Guild]
+	permission = [Permission.ManageMessages, Permission.ManageThreads]
 
 	async run(interaction: CommandInteraction) {
 		await closeHelperThread(interaction, "/helper close")
@@ -107,6 +110,25 @@ const closeHelperThread = async (
 			components: [
 				new Container([
 					new TextDisplay("This command can only be used inside a thread.")
+				])
+			]
+		})
+		return
+	}
+
+	const rawPermissions = interaction.rawData.member?.permissions
+	const permissions =
+		typeof rawPermissions === "string" && /^\d+$/.test(rawPermissions)
+			? BigInt(rawPermissions)
+			: 0n
+	const required = Permission.ManageMessages | Permission.ManageThreads
+	if ((permissions & required) !== required) {
+		await interaction.reply({
+			components: [
+				new Container([
+					new TextDisplay(
+						"You need Manage Messages and Manage Threads to close this thread."
+					)
 				])
 			]
 		})
