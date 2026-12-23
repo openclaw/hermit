@@ -84,7 +84,7 @@ export const recordFormDecision = async (
 		.where(eq(formSubmissions.id, id))
 }
 
-export const parseSubmissionPayload = (submission: FormSubmission) => {
+export const parseSubmissionPayload = (submission: Pick<FormSubmission, "payload">) => {
 	try {
 		return JSON.parse(submission.payload) as Record<string, string>
 	} catch {

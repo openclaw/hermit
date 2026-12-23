@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep typed answers and ask applicants to shorten oversized review cards before saving a submission that Discord cannot deliver. Thanks @git-jxj (#70).
+
 - Schedule weekly CodeQL scans of main while retaining normal PR and manual security scans.
 
 - Remove Shell Society nomination commands, voting, role-grant/card/expiry recovery and the nomination-only cron for the Barnacle handoff. Preserve archived D1 history and decouple social guild configuration.
