@@ -76,6 +76,8 @@ The HTML index at `/` remains public and contains only endpoint links and filter
 
 ## Form review notifications
 
+Discord limits the combined review card text to 4,000 characters, including the headings and moderation context. If the card is too long, the form keeps the typed answers and asks the applicant to shorten them before saving a submission. If the moderator’s decision pushes a card over the limit, the channel shows a compact decision summary with the submission number. The full record stays in storage.
+
 Configure forms in `forms.config.ts`. `reviewRoleId` controls who can accept or deny submissions; optional `reviewPingRoleId` selects the role notified on new submissions and defaults to `reviewRoleId`.
 
 Discord and GitHub appeals plus moderator reports notify `1546936406272778271`, while Community Team (`1477360613125787678`) retains review access. ClawHub notifications and review access use `1509967254870298794`.
