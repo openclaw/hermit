@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Require npm releases to age seven days before Bun selects them for the Worker or forwarder. Frozen installs continue to use the committed lockfiles.
+
 - Keep typed answers and ask applicants to shorten oversized review cards before saving a submission that Discord cannot deliver. Thanks @git-jxj (#70).
 
 - Schedule weekly CodeQL scans of main while retaining normal PR and manual security scans.
